@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>MARGRASS — рассрочки</title>
+<style>body{margin:0;background:#f3f6f2;color:#182a23;font:16px/1.5 system-ui,sans-serif}header{background:#193329;color:white;padding:18px 22px;font-weight:750;letter-spacing:.13em}main{max-width:900px;margin:auto;padding:24px}details{background:white;border:1px solid #dce6dd;border-radius:12px;padding:14px;margin:12px 0}summary{cursor:pointer;font-weight:700}p{margin:8px 0}li{margin:4px 0}</style></head>
+<body><header>MARGRASS</header><main><h1>Рассрочки</h1><p id="status" role="status"></p><section id="clients" aria-label="Клиенты"></section></main>
+<script>
+'use strict';
+const endpoint = 'https://script.google.com/macros/s/AKfycbzfQ6HNaCdCH_fiaxA5lnEoAbU1p8kp_Ezk5fvdTIFUyIoq-sdBQAcDJJzzVqbbx7vm/exec';
+const key = new URLSearchParams(location.hash.slice(1)).get('k');
+const status = document.getElementById('status');
+const list = document.getElementById('clients');
+const currency = new Intl.NumberFormat('ru-RU', {style:'currency',currency:'RUB',minimumFractionDigits:0});
+const money = amount => currency.format(amount);
+const date = value => String(value).split('-').reverse().join('.');
+function add(parent,tag,text){
+  const element=document.createElement(tag);
+  element.textContent=text;
+  parent.append(element);
+  return element;
+}
+function render(clients){
+  list.replaceChildren();
+  status.textContent=clients.length?'':'Карточек пока нет.';
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  for(const client of clients){
+    const paid=client.payments.reduce((sum,p)=>sum+(p.paid?Math.round(p.amount*100):0),0)/100;
+    const remaining=(Math.round(client.total*100)-Math.round(paid*100))/100;
+    const card=add(list,'details','');
+    add(card,'summary',client.name+' · '+client.product);
+    add(card,'p','Общая сумма '+money(client.total)+' · Внесено '+money(paid)+' · Осталось '+money(remaining));
+    add(card,'p','Договор от '+date(client.contract));
+    const schedule=add(card,'ul','');
+    for(const payment of client.payments){
+      const state=payment.paid?'Оплачено':payment.day<today?'Просрочено':payment.day===today?'К оплате сегодня':'По графику';
+      add(schedule,'li',date(payment.day)+' · '+money(payment.amount)+' · '+state);
+    }
+  }
+}
+async function load(){
+  if(!key||!endpoint){status.textContent='Откройте полную ссылку, которую выдал владелец сайта.';return;}
+  status.textContent='Загружаю карточки…';
+  try{
+    const url=new URL(endpoint);
+    url.searchParams.set('key',key);
+    const response=await fetch(url,{cache:'no-store',credentials:'omit'});
+    if(!response.ok)throw Error('Не удалось загрузить карточки.');
+    const data=await response.json();
+    if(data.error)throw Error(data.error);
+    render(data.clients);
+  }catch(error){status.textContent=error.message;}
+}
+load();
+</script></body></html>
+
