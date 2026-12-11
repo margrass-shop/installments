@@ -1,43 +1,52 @@
-<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>MARGRASS — рассрочки</title>
-<style>body{margin:0;background:#f3f6f2;color:#182a23;font:16px/1.5 system-ui,sans-serif}header{background:#193329;color:white;padding:18px 22px;font-weight:750;letter-spacing:.13em}main{max-width:900px;margin:auto;padding:24px}details{background:white;border:1px solid #dce6dd;border-radius:12px;padding:14px;margin:12px 0}summary{cursor:pointer;font-weight:700}p{margin:8px 0}li{margin:4px 0}</style></head>
-<body><header>MARGRASS</header><main><h1>Рассрочки</h1><p id="status" role="status"></p><section id="clients" aria-label="Клиенты"></section></main>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Рассрочки · MARGRASS</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f2;color:#182a23;font:16px/1.5 system-ui,sans-serif}header{background:#193329;color:white}header div{display:flex;justify-content:space-between;align-items:center;min-height:64px}header b{letter-spacing:.14em}header b:before{content:"";display:inline-block;width:11px;height:11px;background:#d6ef83;border-radius:4px;margin-right:10px}header span{font-size:.875rem;color:#deebe1}.wrap{max-width:1120px;padding-inline:22px;margin:auto}main{padding-block:36px 64px}h1,h2,p{margin:0}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;letter-spacing:-.04em}h2{font-size:1.2rem}.bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}.sub{color:#51665a;margin-top:8px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.panel,.stat{background:white;border:1px solid #dce6dd;border-radius:14px;padding:17px}.panel+.panel{margin-top:16px}.stat strong{display:block;font-size:clamp(1rem,3vw,1.7rem);margin-top:3px}.small,th{font-size:.875rem;color:#51665a}button,input,select{font:inherit}button{cursor:pointer;background:white;border:1px solid #d0ded3;border-radius:9px;color:#183a2c;padding:8px 13px;font-weight:650}button:hover{background:#edf4ee}.primary{background:#23523e;color:white;border-color:#23523e}.primary:hover{background:#32674e}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #418660;outline-offset:2px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px 9px;border-bottom:1px solid #e3ebe4;vertical-align:middle}tbody tr:last-child td{border-bottom:0}.person{background:none;border:0;padding:0;text-align:left}.product{display:block}.pill{display:inline-block;border-radius:20px;padding:4px 10px;font-size:.875rem;font-weight:650;background:#e8f1e9;color:#214d38}.late{background:#fbe9e5;color:#8f2f25}.due{background:#fff1ce;color:#674d0b}.money{white-space:nowrap}progress{width:100%;height:13px;accent-color:#44825e;margin:8px 0}.back{margin-bottom:20px}dialog{border:1px solid #dce6dd;border-radius:16px;color:inherit;width:min(620px,calc(100% - 24px));max-height:90dvh;padding:21px}dialog::backdrop{background:#10241b88}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}.wide{grid-column:1/-1}label{display:grid;gap:4px;font-weight:600;font-size:.9rem}input,select{min-width:0;width:100%;border:1px solid #aebfb4;border-radius:7px;padding:7px 8px;background:white;color:inherit}input[type=checkbox]{width:20px;height:20px;accent-color:#23523e;cursor:pointer}.actions{display:flex;gap:8px;flex-wrap:wrap}.foot{justify-content:flex-end;margin-top:15px}.error{color:#8f2f25;font-weight:600;margin:8px 0}.error:empty{display:none}.hint{background:#edf4ee;padding:9px;border-radius:8px;margin-top:12px}.editval{min-width:120px}.editval[type=date]{min-width:145px}.mini{font-size:.875rem;padding:3px 7px;margin-top:4px}.danger{color:#8f2f25}@media(max-width:640px){.wrap{padding-inline:13px}main{padding-block:22px}.panel,.stat{padding:11px}.clients thead{display:none}.clients,.clients tbody,.clients tr,.clients td{display:block}.clients tr{padding:7px 0;border-bottom:1px solid #e3ebe4}.clients td{border:0;padding:4px}.clients td[data-label]:before{content:attr(data-label) " · ";color:#51665a;font-size:.875rem}.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head><body><header><div class="wrap"><b>MARGRASS</b><span>Google Таблицы</span></div></header><main id="app" class="wrap"></main>
+
 <script>
 'use strict';
+const $=id=>document.getElementById(id);
+const app=$('app'), form=$('form'), modal=$('modal');
+const currency=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0});
+const money=n=>currency.format(n/100);
+const date=d=>d?d.split('-').reverse().join('.'):'—';
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const sum=rows=>rows.reduce((n,p)=>n+p.amount,0);
+const sorted=rows=>[...rows].sort((a,b)=>a.day.localeCompare(b.day));
+const clients=[];
+let selected=null;
+function metrics(c,day=today()){
+  const paid=sum(c.rows.filter(p=>p.paid)), left=c.total-paid;
+  const open=sorted(c.rows.filter(p=>!p.paid&&p.amount>0));
+  const overdue=sum(open.filter(p=>p.day<day)), due=sum(open.filter(p=>p.day===day));
+  const next=open.find(p=>p.day>=day)??open[0];
+  const status=left===0?['Оплатил','']:overdue?['Просрочено · '+money(overdue),'late']:due?['Должен заплатить · '+money(due),'due']:['По графику',''];
+  return {paid,left,next,status};
+}
+const stat=(label,value)=>'<div class="stat"><span class="small">'+label+'</span><strong>'+money(value)+'</strong></div>';
+const badge=m=>'<span class="pill '+m.status[1]+'">'+m.status[0]+'</span>';
+const nextText=m=>m.next?date(m.next.day)+' · '+money(m.next.amount):'—';
+function render(){
+  if(selected!==null){detail(clients[selected]);return;}
+  const ms=clients.map(c=>metrics(c));
+  app.innerHTML='<div class="bar"><div><h1>Рассрочки</h1><p class="sub">'+date(today())+' · Москва</p></div></div><div class="stats">'+stat('Общая сумма',clients.reduce((n,c)=>n+c.total,0))+stat('Внесено',ms.reduce((n,m)=>n+m.paid,0))+stat('Осталось',ms.reduce((n,m)=>n+m.left,0))+'</div><section class="panel"><h2>Клиенты</h2><div class="scroll"><table class="clients"><thead><tr><th>Клиент и товар</th><th>Общая сумма</th><th>Ближайший платёж</th><th>Внесено / осталось</th><th>Статус</th></tr></thead><tbody>'+clients.map((c,i)=>'<tr><td><button class="person" data-act="open" data-id="'+i+'">'+escapeHTML(c.name)+'</button><span class="small product">'+escapeHTML(c.product)+'</span></td><td data-label="Общая сумма">'+money(c.total)+'</td><td data-label="Ближайший платёж">'+nextText(ms[i])+'</td><td class="money" data-label="Внесено / осталось">'+money(ms[i].paid)+' / '+money(ms[i].left)+'</td><td>'+badge(ms[i])+'</td></tr>').join('')+'</tbody></table></div></section>';
+}
+function detail(c){
+  const m=metrics(c);
+  const rows=sorted(c.rows).map(p=>'<tr><td>'+date(p.day)+(p.first?'<span class="small product">Первый платёж</span>':'')+'</td><td>'+money(p.amount)+'</td><td>'+ (p.paid?'Оплачено':p.day<today()?'Просрочено':p.day===today()?'К оплате сегодня':'По графику')+'</td></tr>').join('');
+  app.innerHTML='<button class="back" data-act="back">Все клиенты</button><div class="bar"><div><h1>'+escapeHTML(c.name)+'</h1><p class="sub">'+escapeHTML(c.product)+' · Договор от '+date(c.contract)+'</p></div>'+badge(m)+'</div><div class="stats">'+stat('Общая сумма',c.total)+stat('Внесено',m.paid)+stat('Осталось',m.left)+'</div><section class="panel"><h2>Прогресс оплаты</h2><progress aria-label="Внесено от общей суммы" value="'+m.paid+'" max="'+c.total+'"></progress><p class="small">Ближайший платёж '+nextText(m)+'</p></section><section class="panel"><div class="bar"><h2>График платежей</h2></div><div class="scroll"><table><thead><tr><th>Дата</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+}
+app.onclick=e=>{
+  const button=e.target.closest('button[data-act]');
+  if(!button)return;
+  selected=button.dataset.act==='open'?Number(button.dataset.id):null;
+  render();
+};
 const endpoint = 'https://script.google.com/macros/s/AKfycbzfQ6HNaCdCH_fiaxA5lnEoAbU1p8kp_Ezk5fvdTIFUyIoq-sdBQAcDJJzzVqbbx7vm/exec';
-const key = new URLSearchParams(location.hash.slice(1)).get('k');
-const status = document.getElementById('status');
-const list = document.getElementById('clients');
-const currency = new Intl.NumberFormat('ru-RU', {style:'currency',currency:'RUB',minimumFractionDigits:0});
-const money = amount => currency.format(amount);
-const date = value => String(value).split('-').reverse().join('.');
-function add(parent,tag,text){
-  const element=document.createElement(tag);
-  element.textContent=text;
-  parent.append(element);
-  return element;
-}
-function render(clients){
-  list.replaceChildren();
-  status.textContent=clients.length?'':'Карточек пока нет.';
-  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  for(const client of clients){
-    const paid=client.payments.reduce((sum,p)=>sum+(p.paid?Math.round(p.amount*100):0),0)/100;
-    const remaining=(Math.round(client.total*100)-Math.round(paid*100))/100;
-    const card=add(list,'details','');
-    add(card,'summary',client.name+' · '+client.product);
-    add(card,'p','Общая сумма '+money(client.total)+' · Внесено '+money(paid)+' · Осталось '+money(remaining));
-    add(card,'p','Договор от '+date(client.contract));
-    const schedule=add(card,'ul','');
-    for(const payment of client.payments){
-      const state=payment.paid?'Оплачено':payment.day<today?'Просрочено':payment.day===today?'К оплате сегодня':'По графику';
-      add(schedule,'li',date(payment.day)+' · '+money(payment.amount)+' · '+state);
-    }
-  }
-}
 async function load(){
-  if(!key||!endpoint){status.textContent='Откройте полную ссылку, которую выдал владелец сайта.';return;}
-  status.textContent='Загружаю карточки…';
+  const key=new URLSearchParams(location.hash.slice(1)).get('k');
+  if(!key){app.textContent='Откройте полную ссылку, которую выдал владелец сайта.';return;}
+  app.textContent='Загружаю карточки…';
   try{
     const url=new URL(endpoint);
     url.searchParams.set('key',key);
@@ -45,9 +54,11 @@ async function load(){
     if(!response.ok)throw Error('Не удалось загрузить карточки.');
     const data=await response.json();
     if(data.error)throw Error(data.error);
-    render(data.clients);
-  }catch(error){status.textContent=error.message;}
+    clients.push(...data.clients.map(c=>({...c,total:Math.round(c.total*100),rows:c.payments.map((p,i)=>({...p,amount:Math.round(p.amount*100),first:p.first??false}))})));
+    render();
+    let day=today();
+    setInterval(()=>{if(today()!==day){day=today();render();}},30000);
+  }catch(error){app.textContent=error.message;}
 }
 load();
 </script></body></html>
-
