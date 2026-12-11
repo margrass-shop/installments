@@ -44,8 +44,7 @@ app.onclick=e=>{
 };
 const endpoint = 'https://script.google.com/macros/s/AKfycbzfQ6HNaCdCH_fiaxA5lnEoAbU1p8kp_Ezk5fvdTIFUyIoq-sdBQAcDJJzzVqbbx7vm/exec';
 async function load(){
-  const key=new URLSearchParams(location.hash.slice(1)).get('k');
-  if(!key){app.textContent='Откройте полную ссылку, которую выдал владелец сайта.';return;}
+  const key='2c03225dd6f54367a766f67e07fd8b32a157094ecb464b9fac0ac917017f2233';
   app.textContent='Загружаю карточки…';
   try{
     const url=new URL(endpoint);
@@ -62,3 +61,4 @@ async function load(){
 }
 load();
 </script></body></html>
+
